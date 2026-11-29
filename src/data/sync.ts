@@ -24,6 +24,7 @@ export const JOB_LIST_COLUMNS =
 type JobOrderSyncRecord = Omit<JobOrderRecord, 'description'>;
 
 let stopRealtimeListener: (() => void) | null = null;
+let stopRealtimeTimeoutTimer: (() => void) | null = null;
 let realtimeUserId: string | null = null;
 let lastRefSyncAt = 0;
 let lastRefSyncUserId: string | null = null;
@@ -336,6 +337,7 @@ export function startRealtimeSync(
   let hasConnected = false;
   let lastReconnectSyncAt = 0;
   let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+  stopRealtimeTimeoutTimer = () => { if (timeoutTimer) clearTimeout(timeoutTimer); timeoutTimer = null; };
 
   stopRealtimeListener = subscribeToJobOrderChanges(
     userId,
@@ -362,25 +364,24 @@ export function startRealtimeSync(
             console.error('[Sync] Failed to reconcile after Realtime connection:', syncError);
             onError(syncError);
           });
-      } else if (status === 'TIMED_OUT') {
-        // Supabase rejoins timed-out channels automatically and the 30s delta sync keeps
-        // data current, so only report when the channel stays down for a while.
+      } else if (status === 'TIMED_OUT' || status === 'CHANNEL_ERROR') {
+        // The channel rebuilds itself with backoff and the 30s delta sync keeps data
+        // current, so only warn when live updates stay down for a while.
+        if (error) console.warn('[Realtime] Job subscription interrupted, reconnecting:', error);
         if (!timeoutTimer) {
           timeoutTimer = setTimeout(() => {
             timeoutTimer = null;
             onError(new Error('Live updates are reconnecting; jobs still refresh every 30 seconds.'));
           }, 60_000);
         }
-      } else if (status === 'CHANNEL_ERROR') {
-        const subscriptionError = error ?? new Error(`Job Realtime subscription ${status.toLowerCase()}`);
-        console.error('[Realtime] Job subscription failed:', subscriptionError);
-        onError(subscriptionError);
       }
     },
   );
 }
 
 export function stopRealtimeSync(): void {
+  stopRealtimeTimeoutTimer?.();
+  stopRealtimeTimeoutTimer = null;
   stopRealtimeListener?.();
   stopRealtimeListener = null;
   realtimeUserId = null;

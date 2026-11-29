@@ -29,18 +29,41 @@ const notificationChannels = new Map<string, {
   listeners: Set<(notification: Tables<'notifications'>) => void>;
 }>();
 
+let jobOrderRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let jobOrderRetryAttempt = 0;
+
 function removeJobOrderChannel(): void {
+  if (jobOrderRetryTimer) { clearTimeout(jobOrderRetryTimer); jobOrderRetryTimer = null; }
   if (jobOrderChannel) void supabase.removeChannel(jobOrderChannel);
   jobOrderChannel = null;
   jobOrderUserId = null;
   jobOrderStatus = '';
 }
 
+// Rebuild the channel with backoff after a timeout/error so live updates recover on their own.
+function scheduleJobOrderReconnect(userId: string): void {
+  if (jobOrderRetryTimer || jobOrderListeners.size === 0) return;
+  const delay = Math.min(30_000, 2_000 * 2 ** jobOrderRetryAttempt);
+  jobOrderRetryAttempt += 1;
+  jobOrderRetryTimer = setTimeout(async () => {
+    jobOrderRetryTimer = null;
+    if (jobOrderListeners.size === 0 || jobOrderUserId !== userId) return;
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) supabase.realtime.setAuth(data.session.access_token);
+    } catch { /* keep retrying */ }
+    const old = jobOrderChannel;
+    jobOrderChannel = null;
+    if (old) void supabase.removeChannel(old);
+    ensureJobOrderChannel(userId);
+  }, delay);
+}
+
 function ensureJobOrderChannel(userId: string): void {
   if (jobOrderChannel && jobOrderUserId === userId) return;
-  removeJobOrderChannel();
+  if (jobOrderUserId !== userId) removeJobOrderChannel();
   jobOrderUserId = userId;
-  jobOrderChannel = supabase
+  const channel = supabase
     .channel(`job-orders-shared-${userId}`)
     .on(
       'postgres_changes',
@@ -52,11 +75,17 @@ function ensureJobOrderChannel(userId: string): void {
       },
     )
     .subscribe((status, error) => {
+      if (jobOrderChannel !== channel) return;
       jobOrderStatus = status;
+      if (status === 'SUBSCRIBED') jobOrderRetryAttempt = 0;
+      if (status === 'TIMED_OUT' || status === 'CHANNEL_ERROR' || status === 'CLOSED') {
+        scheduleJobOrderReconnect(userId);
+      }
       for (const onStatus of jobOrderListeners.values()) {
         onStatus?.(status, error);
       }
     });
+  jobOrderChannel = channel;
 }
 
 export function subscribeToJobOrderChanges(

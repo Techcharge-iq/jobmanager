@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { getProfileRole } from "@/data/profiles";
 import { JobEditLog } from "./JobEditLog";
+import { downloadJobSheetPdf } from "@/utils/pdf/jobSheetPdf";
 
 interface JobDetailsHeaderProps {
   job: Job;
@@ -87,6 +88,14 @@ export function JobDetailsHeader({
             >
               <MessageCircle className="w-4 h-4 me-2" />
               {isSharing ? 'Sharing...' : 'WhatsApp'}
+            </Button>
+            <Button
+              onClick={() => downloadJobSheetPdf(job)}
+              variant="outline"
+              className="bg-card hover:bg-muted"
+            >
+              <FileText className="w-4 h-4 me-2" />
+              Download PDF
             </Button>
             <Button
               onClick={onExportPDF}
