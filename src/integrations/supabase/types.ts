@@ -24,6 +24,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -55,6 +56,7 @@ export type Database = {
           phone: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string | null
@@ -83,6 +85,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_by?: string | null
           id?: string
@@ -108,26 +111,27 @@ export type Database = {
           created_at: string | null
           date: string
           id: string
-          items: Json
+          items: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           date: string
           id?: string
-          items: Json
+          items: NonNullable<Json>
         }
         Update: {
           created_at?: string | null
           date?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
         }
         Relationships: []
       }
       job_edit_audit: {
         Row: {
           created_at: string
-          diff: Json
+          diff: NonNullable<Json>
           edited_by: string | null
           edited_by_name: string | null
           edited_role: string | null
@@ -135,9 +139,10 @@ export type Database = {
           job_id: string
           job_order_number: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          diff?: Json
+          diff?: NonNullable<Json>
           edited_by?: string | null
           edited_by_name?: string | null
           edited_role?: string | null
@@ -147,7 +152,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          diff?: Json
+          diff?: NonNullable<Json>
           edited_by?: string | null
           edited_by_name?: string | null
           edited_role?: string | null
@@ -172,6 +177,7 @@ export type Database = {
           job_order_id: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           alt_text?: string | null
           created_at?: string
@@ -218,6 +224,7 @@ export type Database = {
           id: string
           job_order_id: string
         }
+        ComputedFields: never
         Insert: {
           comment: string
           created_at?: string
@@ -260,6 +267,7 @@ export type Database = {
           job_order_id: string
           snapshot: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_at?: string
@@ -321,6 +329,7 @@ export type Database = {
           total_value: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           actual_hours?: number | null
           approval_notes?: string | null
@@ -439,6 +448,7 @@ export type Database = {
           id: string
           job_title_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -463,6 +473,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -508,6 +519,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch?: string | null
           created_at?: string
@@ -541,6 +553,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -565,7 +578,7 @@ export type Database = {
         Returns: string
       }
       get_current_user_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
       get_user_role: {
