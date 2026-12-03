@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { useAuth } from "@/hooks/useAuth";
 import { subscribeJobEdits } from "@/lib/realtime";
@@ -30,6 +30,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+const AppRouter = import.meta.env.MODE === "desktop" ? HashRouter : BrowserRouter;
 
 function JobEditNotifications() {
   const { user } = useAuth();
@@ -85,7 +87,7 @@ function App() {
               <Toaster />
               <Sonner />
               <JobEditNotifications />
-              <BrowserRouter>
+              <AppRouter>
                 <Routes>
                   <Route path="/" element={
                     <ProtectedRoute>
@@ -135,7 +137,7 @@ function App() {
                   <Route path="/unauthorized" element={<Unauthorized />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
-              </BrowserRouter>
+              </AppRouter>
               <WorkflowAlertManager />
             </div>
           </TooltipProvider>

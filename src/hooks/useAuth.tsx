@@ -66,13 +66,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signUp = async (email: string, password: string, fullName: string) => {
-    const redirectUrl = `${window.location.origin}/`;
+    const redirectOptions = import.meta.env.MODE === "desktop"
+      ? {}
+      : { emailRedirectTo: `${window.location.origin}/` };
     
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: redirectUrl,
+        ...redirectOptions,
         data: {
           full_name: fullName
         }

@@ -1,150 +1,156 @@
-# Job Manager
+# Job Order Management System
 
-An offline-aware job-order management application for managing customers, assignments,
-approvals, statuses, notifications, reports, and role-based administration.
+Job Order is a web and Windows desktop application for organizing job orders,
+customers, approvals, assignments, invoicing, and operational reporting.
+Developed by **Seyed Ussain Iqbal** and published under the **Amitynode** brand.
 
-All monetary amounts use Omani rials (OMR), displayed with the `ر.ع.` symbol and
-three decimal places.
+**Current release: V2.0 (`2.0.0`)**
 
-## Project structure
+## Features
 
-- `src/pages/Index.tsx` provides the authenticated application shell.
-- `src/types/jobOrder.ts` contains the canonical job-domain types.
-- `src/utils/jobOrderTransforms.ts` contains database/cache-to-UI transformations.
-- `src/services/` contains Supabase APIs and synchronization services.
-- `src/lib/dexieDb.ts` defines the offline IndexedDB cache.
-- `supabase/migrations/` contains database schema and RLS changes.
-- `supabase/functions/` contains authenticated Edge Functions.
+- **Job order lifecycle:** track jobs from creation and approval through execution
+  and invoicing, with role-based access for staff and administrators.
+- **Offline-ready job access:** a local IndexedDB cache keeps previously synced
+  job data available when the connection is interrupted; changes reconcile
+  with Supabase when connectivity returns. Authentication and server operations
+  require a network connection.
+- **Live synchronization:** Supabase Realtime and delta sync keep connected
+  clients current without reloading the full job list on every visit.
+- **PDF and print workflows:** generate and print job-related documents.
+- **Windows desktop application:** Electron packages the React app in a
+  configurable NSIS installer with Start Menu and desktop shortcuts.
+- **In-app updates:** packaged Windows users can download and install updates
+  published through GitHub Releases.
+- **Operational tools:** notifications, reports, customer records, and
+  administration views.
 
-## Application routes
+## What's New in V2.0
 
-Authenticated views are available at:
+V2.0 is a major dashboard and workflow refresh over V1.0:
 
-- `/dashboard`
-- `/jobs/approved`
-- `/settings`
-- `/reports`
-- `/admin/jobs`
-- `/admin/users`
-- `/admin/access`
+- **Operational dashboard:** focused KPI cards for total jobs, active work,
+  priority jobs, and work waiting for invoicing; revenue trends; job-status
+  summaries; production pipeline; priority queues; and recent jobs.
+- **Compact menu bar:** workspace tabs with pin, reorder, and close controls,
+  global search/command palette, new-job action, invoice quick action,
+  notifications, and profile access. A responsive navigation dock provides
+  quick access to the main areas.
+- **Job workspace:** board and table views, practical job filters, and focused
+  job details with workflow progress, notes, and history.
+- **Privacy and session safeguards:** local workspace tabs stay in the
+  signed-in user's browser storage; the IndexedDB job cache is cleared and
+  re-isolated when the active user changes; and the portal locks after
+  inactivity and requires password re-authentication.
+- **Desktop delivery:** a bundled Windows app with isolated Electron renderer
+  settings, single-instance behavior, safe external-link handling, and
+  prompted GitHub Release updates.
 
-Access is enforced by both the application and Supabase policies. Users without the
-required role are shown the unauthorized page.
+Dashboard cards and panels are purpose-built, data-driven views; their display
+is not user-configurable. The app's authentication and server-side access
+policies continue to be enforced by the configured Supabase project.
 
-## Local development
+## Technology
 
-Create a `.env` file with the public Supabase settings:
+- React 18, TypeScript, and Vite
+- Tailwind CSS and shadcn/ui components
+- Supabase for authentication, data, storage, and Realtime
+- Dexie / IndexedDB for local job caching
+- Electron and electron-builder for the Windows desktop app
 
-```sh
-VITE_SUPABASE_URL=...
-VITE_SUPABASE_PROJECT_ID=...
-VITE_SUPABASE_PUBLISHABLE_KEY=...
-```
+## Getting Started
 
-Then install dependencies and start the application:
+### Requirements
 
-```sh
+- Node.js 20.19+ or 22.12+
+- npm
+- Access to the configured Supabase project for sign-in and server-backed data
+
+### Install and run the web app
+
+```bash
 npm install
 npm run dev
 ```
 
-Useful checks:
+Vite starts the development server and prints its local URL in the terminal.
 
-```sh
-npm run lint
+### Build the web app
+
+```bash
 npm run build
 ```
 
-The browser cache is powered by Dexie, isolated per signed-in user, and updated from
-Supabase Realtime row changes. Successful job and invoice writes update Dexie from
-the returned database row, avoiding a second fetch; no-op job edits do not send an
-UPDATE. Sync work is serialized, retried on failure, and reconciles hard-deleted jobs
-during startup and after a Realtime reconnect. Realtime sync pauses while the app tab
-is hidden or the browser is offline, then reconciles when the tab becomes visible and
-online again. The notification bell opens a tray; alert dialogs only open when the
-user chooses to review an actionable notification.
+The production web build is written to `dist/`. To serve it locally:
 
-No new Edge Function is required for these frontend changes. Supabase Realtime must
-be enabled for `job_orders`, `notifications`, and `job_edit_audit` for live updates
-and alerts to reach connected clients. The existing `send-notification` function is
-still used for pending-job email notifications and must remain deployed for that
-feature. Production deployments should apply the project's Supabase migrations and
-deploy any Edge Functions already used by the app.
-
-Workflow alerts listen for new job orders and approval or completion status changes
-through Supabase Realtime. Unread alerts are kept in browser local storage so they
-survive tab closure and synchronize between tabs without adding database fields or
-tables. The legacy full-table alert snapshot is removed on startup.
-Admin completion alerts remain queued in the tray until an invoice number is saved
-and the job is marked invoiced; closing the action dialog leaves the alert available
-for later. The dashboard groups cached active jobs into design, approval, execution,
-and invoicing queues. Queue items animate in with a short stagger; browsers using a
-reduced-motion preference intentionally skip the animation.
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-Install Node.js 20.19.x or 22.12+ and npm before starting the app. You can install
-Node.js with [nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```bash
+npm run preview
 ```
 
-**Edit a file directly in GitHub
+### Build and run the desktop app
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/095e06d9-c491-47ec-9d35-0647fb9fe1de) and click on Share -> Publish.
-
-### Deploy to Cloudflare Workers
-
-The project includes the Cloudflare Vite plugin and Wrangler configuration. After
-setting the Worker name in `wrangler.jsonc` and authenticating Wrangler, deploy with:
-
-```sh
-npm run deploy
+```bash
+npm run build:desktop
+npm run desktop:run
 ```
 
-The Worker serves the Vite build as a single-page application, including client-side
-routes.
+The desktop build is written to `dist-desktop/` and does not replace the web
+build in `dist/`. To package a Windows NSIS installer on Windows:
 
-## Can I connect a custom domain to my Lovable project?
+```bash
+npm run dist:win
+```
 
-Yes, you can!
+For code signing, Windows release builds, and SmartScreen guidance, see
+[BUILD-WINDOWS.md](./BUILD-WINDOWS.md).
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+### Supabase configuration
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+The Supabase client is currently configured in
+[`src/integrations/supabase/client.ts`](./src/integrations/supabase/client.ts).
+To connect a fork to a different Supabase project, update its client
+configuration and apply the project's migrations. Never put a Supabase
+service-role key in client-side code; use only a publishable/anonymous key.
+Desktop signup redirects use the configured Supabase Site URL, so set that URL
+to the deployed HTTPS web origin.
+
+## Releases & Desktop Updates
+
+The [Windows installer workflow](./.github/workflows/build-windows-exe.yml)
+runs on `windows-latest` when a `v*` version tag is pushed. It builds the
+desktop app, packages the Windows installer and updater metadata, and publishes
+the installer assets to a GitHub Release with generated release notes and
+installation steps.
+
+The current release is **V2.0** (package version `2.0.0`, release tag
+`v2.0.0`). The installer filename and Windows app title include the version.
+For future releases, update the `version` in `package.json` to match the tag
+(for example, version `2.0.1` with tag `v2.0.1`). The workflow can also be
+started manually from GitHub Actions by selecting an existing version tag.
+In-app updates use the public GitHub Releases feed configured for this
+repository. Configure the code-signing secrets described in
+[BUILD-WINDOWS.md](./BUILD-WINDOWS.md) before distributing signed releases.
+
+See [CHANGELOG.md](./CHANGELOG.md) for the V1.0-to-V2.0 release highlights.
+
+## Project Layout
+
+- `src/pages/` — application pages and route views
+- `src/components/` — reusable UI and application components
+- `src/data/` and `src/services/` — data operations and synchronization
+- `src/lib/dexieDb.ts` — local IndexedDB cache
+- `src/integrations/supabase/` — Supabase client and generated database types
+- `supabase/` — database migrations and Edge Functions
+- `electron/` — Electron main process
+- `.github/workflows/` — release automation
+
+## Author & License
+
+**Developer / Author:** Seyed Ussain Iqbal
+
+**Publisher / Brand:** Amitynode
+
+**Copyright:** Copyright (c) 2026 Seyed Ussain Iqbal. All rights reserved.
+
+This project is proprietary software. See the root [LICENSE](./LICENSE) file
+for terms. Third-party dependencies remain subject to their respective
+licenses.

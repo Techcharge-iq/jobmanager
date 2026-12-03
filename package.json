@@ -1,14 +1,22 @@
 {
-  "name": "vite_react_shadcn_ts",
+  "name": "job-order",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
+  "productName": "Job Order Management System",
+  "description": "A job order management system for tracking work, approvals, customers, and invoicing.",
+  "author": "Seyed Ussain Iqbal",
+  "license": "UNLICENSED",
   "type": "module",
+  "main": "electron/main.cjs",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:desktop": "vite build --mode desktop",
+    "desktop:run": "npm run build:desktop && electron .",
+    "dist:win": "npm run build:desktop && electron-builder --win nsis --publish never",
     "build:dev": "vite build --mode development",
     "deploy": "wrangler deploy",
     "lint": "eslint .",
@@ -61,6 +69,7 @@
     "dexie-react-hooks": "^4.2.0",
     "dompurify": "^3.3.1",
     "embla-carousel-react": "^8.6.0",
+    "electron-updater": "^6.6.2",
     "gsap": "^3.15.1",
     "html2canvas": "^1.4.1",
     "input-otp": "^1.4.2",
@@ -92,6 +101,8 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "autoprefixer": "^10.4.20",
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12",
     "eslint": "^9.9.0",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",
@@ -103,5 +114,53 @@
     "typescript-eslint": "^8.0.1",
     "vite": "^7.3.6",
     "wrangler": "^4.156.2"
+  },
+  "build": {
+    "appId": "com.amitynode.joborder",
+    "productName": "Job Order Management System",
+    "artifactName": "Job Order Management System Setup v${version}.${ext}",
+    "copyright": "Copyright (c) 2026 Seyed Ussain Iqbal. All rights reserved.",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "public"
+    },
+    "files": [
+      "dist-desktop/**/*",
+      "electron/**/*",
+      "public/favicon.ico",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "iqbalussain",
+        "repo": "jobmanager"
+      }
+    ],
+    "win": {
+      "icon": "public/favicon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signtoolOptions": {
+        "publisherName": "Amitynode"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Job Order Management System",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

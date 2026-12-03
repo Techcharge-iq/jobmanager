@@ -8,12 +8,13 @@ import { componentTagger } from "lovable-tagger";
 const tagger = componentTagger();
 tagger.apply = (_config, { mode }) => mode === "development";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: mode === "desktop" ? "./" : "/",
   server: {
     host: "::",
     port: 8080,
   },
-  plugins: [react(), cloudflare(), tagger],
+  plugins: [react(), ...(mode === "desktop" ? [] : [cloudflare()]), tagger],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -24,6 +25,7 @@ export default defineConfig({
     include: ["react", "react-dom", "react/jsx-runtime", "@tanstack/react-query"],
   },
   build: {
+    outDir: mode === "desktop" ? "dist-desktop" : "dist",
     chunkSizeWarningLimit: 1600,
     sourcemap: false,
     rollupOptions: {
@@ -36,4 +38,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

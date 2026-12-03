@@ -1,0 +1,82 @@
+name: Build Windows installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag to build and publish (for example v2.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-release-${{ github.repository }}-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify release tag matches package version
+        run: |
+          node -e "const version = require('./package.json').version; const tag = process.env.RELEASE_TAG; if (tag !== 'v' + version) { throw new Error('Release tag ' + tag + ' does not match package version ' + version); }"
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+
+      - name: Prepare code-signing certificate
+        if: ${{ env.WINDOWS_CERTIFICATE_BASE64 != '' }}
+        shell: pwsh
+        run: |
+          $certificatePath = Join-Path $env:RUNNER_TEMP "amitynode-codesign.pfx"
+          $certificateBytes = [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64)
+          [IO.File]::WriteAllBytes($certificatePath, $certificateBytes)
+          "WIN_CSC_LINK=$certificatePath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Build Windows installer and update metadata
+        run: npm run dist:win
+        env:
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+      - name: Publish installer and update metadata
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: Job Order Management System ${{ inputs.release_tag || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## Installation
+
+            1. Download **Job Order Setup** for Windows from the assets below.
+            2. Run the installer and follow the setup wizard. You can choose the installation directory.
+            3. Launch **Job Order Management System** from the Start Menu or desktop shortcut. The app title displays its current version.
+
+            Existing users can install this release over their current installation. The app will also offer supported updates in-app.
+
+            For release highlights, see the [changelog](https://github.com/iqbalussain/jobmanager/blob/main/CHANGELOG.md).
+            For setup help, see [BUILD-WINDOWS.md](https://github.com/iqbalussain/jobmanager/blob/main/BUILD-WINDOWS.md).
+          fail_on_unmatched_files: true
+          files: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml

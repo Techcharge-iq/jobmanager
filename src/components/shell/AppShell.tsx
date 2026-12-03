@@ -33,7 +33,7 @@ export function AppShell({ children, currentView, userRole, tabs, activeId, onNa
         onActivateTab={onActivateTab} onCloseTab={onCloseTab} onCloseOthers={onCloseOthers} onTogglePin={onTogglePin} onReorder={onReorder}
         onOpenPalette={onOpenPalette} onCreateJob={() => onNavigate("create")} onQuickInvoice={onQuickInvoice}
       />
-      <main id="main" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</main>
+      <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</main>
       <AppFooter />
       <IdleLock />
       <DailyWelcomeModal />
