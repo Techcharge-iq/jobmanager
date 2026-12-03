@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing version tag to build and publish (for example v2.0.0)
+        description: Version to publish (for example v2.0.0; a missing tag will be created from the selected branch)
         required: true
         type: string
 
@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: publish-release-${{ github.repository }}-${{ inputs.release_tag || github.ref_name }}
+  group: publish-release-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -38,11 +38,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Normalize release tag
+        id: release-tag
+        shell: pwsh
+        run: |
+          $inputTag = $env:RELEASE_TAG_INPUT.Trim()
+          $match = [regex]::Match($inputTag, '^[vV]?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$')
+          if (-not $match.Success) {
+            throw "Release version '$inputTag' is invalid. Enter a semantic version such as 2.0.0 or v2.0.0."
+          }
+          $releaseTag = "v$($match.Groups[1].Value)"
+          "release_tag=$releaseTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+        env:
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag || github.ref_name }}
+
       - name: Verify release tag matches package version
         run: |
           node -e "const version = require('./package.json').version; const tag = process.env.RELEASE_TAG; if (tag !== 'v' + version) { throw new Error('Release tag ' + tag + ' does not match package version ' + version); }"
         env:
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          RELEASE_TAG: ${{ steps.release-tag.outputs.release_tag }}
 
       - name: Prepare code-signing certificate
         if: ${{ env.WINDOWS_CERTIFICATE_BASE64 != '' }}
@@ -61,13 +75,14 @@ jobs:
       - name: Publish installer and update metadata
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ inputs.release_tag || github.ref_name }}
-          name: Job Order Management System ${{ inputs.release_tag || github.ref_name }}
+          tag_name: ${{ steps.release-tag.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: Job Order Management System ${{ steps.release-tag.outputs.release_tag }}
           generate_release_notes: true
           body: |
             ## Installation
 
-            1. Download **Job Order Setup** for Windows from the assets below.
+            1. Download **Job Order Management System Setup** for Windows from the assets below.
             2. Run the installer and follow the setup wizard. You can choose the installation directory.
             3. Launch **Job Order Management System** from the Start Menu or desktop shortcut. The app title displays its current version.
 

@@ -125,7 +125,10 @@ The current release is **V2.0** (package version `2.0.0`, release tag
 `v2.0.0`). The installer filename and Windows app title include the version.
 For future releases, update the `version` in `package.json` to match the tag
 (for example, version `2.0.1` with tag `v2.0.1`). The workflow can also be
-started manually from GitHub Actions by selecting an existing version tag.
+started manually from GitHub Actions. Enter a version such as `2.0.0` or
+`v2.0.0`; the workflow builds the selected branch commit and creates or updates
+the matching lowercase `v`-prefixed tag and release. An uppercase `V` prefix
+is normalized to lowercase.
 In-app updates use the public GitHub Releases feed configured for this
 repository. Configure the code-signing secrets described in
 [BUILD-WINDOWS.md](./BUILD-WINDOWS.md) before distributing signed releases.

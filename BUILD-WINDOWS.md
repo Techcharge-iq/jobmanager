@@ -38,7 +38,10 @@ The updater is configured for public GitHub Releases in
 tag `v2.0.0`). Push a version tag such as `v2.0.1`; the Windows
 workflow builds the installer and publishes the `.exe`, `.blockmap`, and
 `latest.yml` assets. To run it manually, use **Actions → Build Windows
-installer**, provide an existing version tag, and dispatch the workflow.
+installer**, enter a version such as `2.0.0` or `v2.0.0`, and dispatch the
+workflow from the branch or commit you want to release. It builds that
+selected commit and creates or updates the matching lowercase `v`-prefixed
+Git tag and release. An uppercase `V` prefix is accepted and normalized.
 Before each release, bump `version` in `package.json` so it exactly matches
 the `v`-prefixed tag; the workflow checks this to prevent releases that the
 updater would consider the same or an older version.
