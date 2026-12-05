@@ -21,7 +21,7 @@ export function ProductionPipeline({ rows, className }: { rows: PipelineRow[]; c
             <span className="tabular-nums text-muted-foreground"><span className="font-semibold text-foreground">{r.count}</span> · {formatOmaniRial(r.value)}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="presentation">
-            <div className={`h-full rounded-full ${r.bar} transition-[width] duration-500 ease-out`} style={{ width: `${(r.count / max) * 100}%` }} />
+            <div className={`pipeline-fill h-full rounded-full ${r.bar} transition-[width] duration-500 ease-out`} style={{ width: `${(r.count / max) * 100}%` }} />
           </div>
         </div>
       ))}

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import { DashPanel } from "@/components/dashboard/DashPanel";
 import { gsap, useCountUp, useGSAP, useMotionOK } from "@/lib/motion";
 
@@ -20,6 +20,8 @@ const arc = (from: number, to: number) => {
 
 /** Donut chart of open jobs by status. Hand-built SVG, drawn in by GSAP. */
 export function JobSummaryGauge({ counts, className }: { counts: Record<string, number>; className?: string }) {
+  const gradientPrefix = useId().replace(/:/g, "");
+  const gradientId = (label: string) => `${gradientPrefix}-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const rows = useMemo(
     () => GROUPS.map((group) => ({
       ...group,
@@ -34,7 +36,7 @@ export function JobSummaryGauge({ counts, className }: { counts: Record<string, 
     return rows.filter((r) => r.count > 0).map((r) => {
       const span = (r.count / total) * 2 * Math.PI;
       const gap = Math.min(0.05, span / 3);
-      const seg = { color: r.color, d: arc(cursor + gap / 2, cursor + span - gap / 2) };
+      const seg = { color: r.color, label: r.label, d: arc(cursor + gap / 2, cursor + span - gap / 2) };
       cursor += span;
       return seg;
     });
@@ -53,9 +55,17 @@ export function JobSummaryGauge({ counts, className }: { counts: Record<string, 
     <DashPanel title="Jobs by status" className={className} action={<span className="text-xs text-muted-foreground">open jobs</span>} bodyClassName="flex items-center gap-3 overflow-visible p-3">
       <div className="relative w-28 shrink-0">
         <svg ref={svg} viewBox="0 0 200 200" role="img" aria-label={`${total} open jobs: ${rows.map((r) => `${r.count} ${r.label}`).join(", ")}`} className="w-full overflow-visible">
+          <defs>
+            {rows.map((row) => (
+              <linearGradient key={row.label} id={gradientId(row.label)} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor={row.color} stopOpacity="0.76" />
+                <stop offset="100%" stopColor={row.color} />
+              </linearGradient>
+            ))}
+          </defs>
           <circle cx={CX} cy={CY} r={R} fill="none" stroke="currentColor" strokeOpacity={0.1} strokeWidth={16} strokeLinecap="round" />
           {segments.map((s) => (
-            <path key={s.color} data-seg d={s.d} pathLength={1} strokeDasharray={1} strokeDashoffset={0} fill="none" stroke={s.color} strokeWidth={16} strokeLinecap="round" />
+            <path key={s.label} data-seg d={s.d} pathLength={1} strokeDasharray={1} strokeDashoffset={0} fill="none" stroke={`url(#${gradientId(s.label)})`} strokeWidth={16} strokeLinecap="round" />
           ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">

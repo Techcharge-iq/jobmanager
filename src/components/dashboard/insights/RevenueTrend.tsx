@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { Job } from "@/pages/Index";
@@ -13,6 +13,7 @@ const fmtDay = (t: number) => new Date(t).toLocaleDateString(undefined, { month:
 
 /** Invoiced value per day for the last 30 days, with the change against the 30 days before. */
 export function RevenueTrend({ jobs, className }: { jobs: Job[]; className?: string }) {
+  const gradientId = useId().replace(/:/g, "");
   const { data, total, delta } = useMemo(() => {
     const now = Date.now();
     const startOfToday = new Date(new Date(now).setHours(0, 0, 0, 0)).getTime();
@@ -63,9 +64,14 @@ export function RevenueTrend({ jobs, className }: { jobs: Job[]; className?: str
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
             <defs>
-              <linearGradient id="rev-fill" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={`${gradientId}-fill`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.28} />
                 <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id={`${gradientId}-line`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="hsl(var(--primary))" />
+                <stop offset="52%" stopColor="hsl(224 86% 60%)" />
+                <stop offset="100%" stopColor="hsl(var(--primary))" />
               </linearGradient>
             </defs>
             <XAxis dataKey="label" interval={4} padding={{ left: 14, right: 14 }} tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
@@ -78,7 +84,7 @@ export function RevenueTrend({ jobs, className }: { jobs: Job[]; className?: str
                 </div>
               ) : null}
             />
-            <Area type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#rev-fill)" dot={false} activeDot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--primary))", strokeWidth: 2 }} isAnimationActive={false} />
+            <Area type="monotone" dataKey="value" stroke={`url(#${gradientId}-line)`} strokeWidth={2.5} fill={`url(#${gradientId}-fill)`} dot={false} activeDot={{ r: 4, fill: "hsl(var(--card))", stroke: "hsl(var(--primary))", strokeWidth: 2 }} isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

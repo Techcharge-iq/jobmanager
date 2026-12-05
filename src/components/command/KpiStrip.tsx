@@ -38,7 +38,7 @@ export function KpiStrip({ summary }: { summary: DashboardKpiSummary }) {
         hint="pending, design, and production"
       />
       <KpiCard
-        tone={summary.urgentJobs > 0 ? "rose" : "mint"}
+        tone="rose"
         icon={AlertTriangle}
         label="High priority"
         value={summary.urgentJobs}
