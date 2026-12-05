@@ -211,8 +211,12 @@ export function ReportsPage() {
 
   if (error) {
     return (
-      <div className="workspace-page space-y-6">
+      <div className="workspace-page space-y-4 sm:space-y-6">
         <PageHeader title="Reports & Analytics" description="Generate detailed reports and analyze business performance" />
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Reports &amp; Analytics</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Generate detailed reports and analyze business performance.</p>
+        </div>
         
         <Card className="border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15">
           <CardContent className="flex items-center p-6">
@@ -235,12 +239,18 @@ export function ReportsPage() {
   }
 
   return (
-    <div className="workspace-page space-y-6">
+    <div className="workspace-page space-y-4 sm:space-y-6">
       <PageHeader
         title="Reports & Analytics"
         description="Generate detailed reports and analyze business performance"
-        actions={<Button onClick={exportReport} className="flex items-center gap-2" disabled={reportData.length === 0}><Download className="w-4 h-4" />Export Report</Button>}
       />
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Reports &amp; Analytics</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Generate detailed reports and analyze business performance.</p>
+        </div>
+        <Button onClick={exportReport} className="min-h-11 gap-2" disabled={reportData.length === 0}><Download className="h-4 w-4" />Export Report</Button>
+      </header>
 
       {/* Report Controls */}
       <Card>
@@ -287,43 +297,43 @@ export function ReportsPage() {
       </Card>
 
       {/* Summary Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         <Card>
-          <CardContent className="flex items-center p-6">
-            <DollarSign className="h-8 w-8 text-green-600 dark:text-green-300" />
-            <div className="ms-4">
+          <CardContent className="flex min-w-0 items-center p-4 sm:p-6">
+            <DollarSign className="h-6 w-6 shrink-0 text-green-600 dark:text-green-300 sm:h-8 sm:w-8" />
+            <div className="ms-3 min-w-0 sm:ms-4">
               <p className="text-sm font-medium text-muted-foreground">Total Revenue</p>
-              <p className="text-2xl font-bold">{formatOmaniRial(summaryStats.totalRevenue)}</p>
+              <p className="break-words text-lg font-bold sm:text-2xl">{formatOmaniRial(summaryStats.totalRevenue)}</p>
             </div>
           </CardContent>
         </Card>
         
         <Card>
-          <CardContent className="flex items-center p-6">
-            <FileText className="h-8 w-8 text-blue-600 dark:text-blue-300" />
-            <div className="ms-4">
+          <CardContent className="flex min-w-0 items-center p-4 sm:p-6">
+            <FileText className="h-6 w-6 shrink-0 text-blue-600 dark:text-blue-300 sm:h-8 sm:w-8" />
+            <div className="ms-3 min-w-0 sm:ms-4">
               <p className="text-sm font-medium text-muted-foreground">Total Jobs</p>
-              <p className="text-2xl font-bold">{summaryStats.totalJobs}</p>
+              <p className="text-lg font-bold sm:text-2xl">{summaryStats.totalJobs}</p>
             </div>
           </CardContent>
         </Card>
         
         <Card>
-          <CardContent className="flex items-center p-6">
-            <TrendingUp className="h-8 w-8 text-purple-600 dark:text-purple-300" />
-            <div className="ms-4">
+          <CardContent className="flex min-w-0 items-center p-4 sm:p-6">
+            <TrendingUp className="h-6 w-6 shrink-0 text-purple-600 dark:text-purple-300 sm:h-8 sm:w-8" />
+            <div className="ms-3 min-w-0 sm:ms-4">
               <p className="text-sm font-medium text-muted-foreground">Completion Rate</p>
-              <p className="text-2xl font-bold">{summaryStats.completionRate.toFixed(1)}%</p>
+              <p className="text-lg font-bold sm:text-2xl">{summaryStats.completionRate.toFixed(1)}%</p>
             </div>
           </CardContent>
         </Card>
         
         <Card>
-          <CardContent className="flex items-center p-6">
-            <DollarSign className="h-8 w-8 text-orange-600 dark:text-orange-300" />
-            <div className="ms-4">
+          <CardContent className="flex min-w-0 items-center p-4 sm:p-6">
+            <DollarSign className="h-6 w-6 shrink-0 text-orange-600 dark:text-orange-300 sm:h-8 sm:w-8" />
+            <div className="ms-3 min-w-0 sm:ms-4">
               <p className="text-sm font-medium text-muted-foreground">Avg Job Value</p>
-              <p className="text-2xl font-bold">{formatOmaniRial(summaryStats.averageJobValue)}</p>
+              <p className="break-words text-lg font-bold sm:text-2xl">{formatOmaniRial(summaryStats.averageJobValue)}</p>
             </div>
           </CardContent>
         </Card>
@@ -345,6 +355,30 @@ export function ReportsPage() {
               No data available for the selected period.
             </div>
           ) : (
+            <>
+            <div className="space-y-3 lg:hidden">
+              {reportData.map((row, index) => {
+                const completionRate = row.totalJobs > 0 ? (row.completedJobs / row.totalJobs) * 100 : 0;
+                const avgJobValue = row.totalJobs > 0 ? row.totalValue / row.totalJobs : 0;
+                const label = reportType === "customer" ? row.customerName : reportType === "salesman" ? row.salesmanName : row.branch;
+                return (
+                  <article key={`${label}-${index}`} className="rounded-xl border bg-card p-4 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="min-w-0 flex-1 break-words text-sm font-semibold">{label}</h3>
+                      <Badge variant={completionRate >= 80 ? "default" : completionRate >= 60 ? "secondary" : "destructive"}>{completionRate.toFixed(1)}%</Badge>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 text-xs">
+                      <div><dt className="text-muted-foreground">Total jobs</dt><dd className="mt-0.5 font-semibold tabular-nums">{row.totalJobs}</dd></div>
+                      <div><dt className="text-muted-foreground">Completed</dt><dd className="mt-0.5 font-semibold tabular-nums">{row.completedJobs}</dd></div>
+                      <div><dt className="text-muted-foreground">Total value</dt><dd className="mt-0.5 break-words font-semibold tabular-nums">{formatOmaniRial(row.totalValue)}</dd></div>
+                      <div><dt className="text-muted-foreground">Average value</dt><dd className="mt-0.5 break-words font-semibold tabular-nums">{formatOmaniRial(avgJobValue)}</dd></div>
+                      {reportType !== "branch" && <div className="col-span-2"><dt className="text-muted-foreground">Branch</dt><dd className="mt-0.5 font-medium">{row.branch}</dd></div>}
+                    </dl>
+                  </article>
+                );
+              })}
+            </div>
+            <div className="hidden lg:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -386,6 +420,8 @@ export function ReportsPage() {
                 })}
               </TableBody>
             </Table>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -104,6 +104,16 @@ function App() {
                       <Index />
                     </ProtectedRoute>
                   } />
+                  <Route path="/invoices" element={
+                    <ProtectedRoute>
+                      <Index />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/profile" element={
+                    <ProtectedRoute>
+                      <Index />
+                    </ProtectedRoute>
+                  } />
                   <Route path="/jobs/approved" element={
                     <ProtectedRoute>
                       <Index />

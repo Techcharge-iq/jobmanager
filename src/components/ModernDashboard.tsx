@@ -457,7 +457,7 @@ export function ModernDashboard({ jobs, quickWidget, onOpenJob, onViewChange, is
       <div className="grid min-w-0 gap-3 xl:grid-cols-12">
         <div className="grid min-w-0 gap-3 xl:col-span-9">
           <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-            <RevenueTrend jobs={jobs} className="h-80" />
+            <RevenueTrend jobs={jobs} className="h-72 sm:h-80" />
             <PriorityWorkCenter
               active={isActive} queue={queue} onQueueChange={setQueue}
               summary={dashboard} onOpenJob={setPreviewJob}

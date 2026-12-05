@@ -17,8 +17,8 @@ import { useJobActions } from "@/hooks/useJobActions";
 import type { JobStatus } from "@/types/jobOrder";
 
 type View = "board" | "table";
-interface Filters { q: string; status: string; priority: string; staff: string; customer: string; deadline: string; sort: string }
-const EMPTY: Filters = { q: "", status: "all", priority: "all", staff: "all", customer: "all", deadline: "all", sort: "newest" };
+interface Filters { q: string; status: string; priority: string; staff: string; customer: string; branch: string; deadline: string; sort: string }
+const EMPTY: Filters = { q: "", status: "all", priority: "all", staff: "all", customer: "all", branch: "all", deadline: "all", sort: "newest" };
 const VIEW_KEY = "jobflow:jobs-view";
 const STEP = 25;
 
@@ -64,8 +64,8 @@ function Deadline({ job }: { job: Job }) {
   return <span className={cn("text-xs tabular-nums", overdue ? "font-semibold text-rose-600 dark:text-rose-300" : "text-muted-foreground")}>{overdue ? "Overdue " : ""}{format(d, "d MMM")}</span>;
 }
 
-function FilterFields({ f, set, staff, customers }: { f: Filters; set: (p: Partial<Filters>) => void; staff: string[]; customers: string[] }) {
-  const trigger = "h-8 w-full min-w-[8.5rem] text-[13px]";
+function FilterFields({ f, set, staff, customers, branches }: { f: Filters; set: (p: Partial<Filters>) => void; staff: string[]; customers: string[]; branches: string[] }) {
+  const trigger = "h-10 w-full min-w-[8.5rem] text-[13px] lg:h-8";
   const field = (label: string, value: string, key: keyof Filters, options: [string, string][]) => (
     <div className="min-w-0">
       <label className="mb-1 block text-[11px] font-medium text-muted-foreground">{label}</label>
@@ -81,6 +81,7 @@ function FilterFields({ f, set, staff, customers }: { f: Filters; set: (p: Parti
       {field("Priority", f.priority, "priority", [["all", "Any priority"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]])}
       {field("Assigned staff", f.staff, "staff", [["all", "Anyone"], ...staff.map((n) => [n, n] as [string, string])])}
       {field("Customer", f.customer, "customer", [["all", "All customers"], ...customers.map((n) => [n, n] as [string, string])])}
+      {field("Branch", f.branch, "branch", [["all", "All branches"], ...branches.map((n) => [n, n] as [string, string])])}
       {field("Deadline", f.deadline, "deadline", [["all", "Any deadline"], ["overdue", "Overdue"], ["week", "Due this week"], ["none", "No deadline"]])}
       {field("Sort by", f.sort, "sort", [["newest", "Newest first"], ["deadline", "Deadline, soonest"], ["priority", "Priority"]])}
     </>
@@ -106,9 +107,10 @@ export function JobsWorkspace({ jobs, loading, onOpenJob }: { jobs: Job[]; loadi
   const set = (p: Partial<Filters>) => { setF((s) => ({ ...s, ...p })); setLimits({}); };
   useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch { /* storage unavailable */ } }, [view]);
 
-  const { staff, customers } = useMemo(() => ({
+  const { staff, customers, branches } = useMemo(() => ({
     staff: [...new Set(jobs.flatMap(staffOf))].sort((a, b) => a.localeCompare(b)),
     customers: [...new Set(jobs.map((j) => j.customer).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    branches: [...new Set(jobs.map((j) => j.branch).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b)),
   }), [jobs]);
 
   const filtered = useMemo(() => {
@@ -120,6 +122,7 @@ export function JobsWorkspace({ jobs, loading, onOpenJob }: { jobs: Job[]; loadi
       if (f.priority !== "all" && j.priority !== f.priority) return false;
       if (f.staff !== "all" && !staffOf(j).includes(f.staff)) return false;
       if (f.customer !== "all" && j.customer !== f.customer) return false;
+      if (f.branch !== "all" && j.branch !== f.branch) return false;
       if (f.deadline !== "all") {
         const d = dueDate(j);
         if (f.deadline === "none") return !d;
@@ -128,7 +131,7 @@ export function JobsWorkspace({ jobs, loading, onOpenJob }: { jobs: Job[]; loadi
         if (f.deadline === "overdue" && !(open && isBefore(d, today))) return false;
         if (f.deadline === "week" && !(d >= today && d <= weekEnd)) return false;
       }
-      return !needle || `${j.jobOrderNumber} ${j.title} ${j.customer}`.toLowerCase().includes(needle);
+      return !needle || `${j.jobOrderNumber} ${j.title} ${j.customer} ${j.branch ?? ""}`.toLowerCase().includes(needle);
     });
     const sorters: Record<string, (a: Job, b: Job) => number> = {
       newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
@@ -162,20 +165,21 @@ export function JobsWorkspace({ jobs, loading, onOpenJob }: { jobs: Job[]; loadi
   return (
     <div className="workspace-page workspace-page-fill gap-2 pb-2">
       <PageHeader title="Jobs" className="shrink-0" />
+      <h1 className="shrink-0 text-xl font-semibold tracking-tight sm:text-2xl">Jobs</h1>
       <div className="flex shrink-0 flex-wrap items-end gap-2">
         <div role="group" aria-label="View" className="inline-flex rounded-lg bg-muted p-0.5">
           {([["board", "Board", Columns3], ["table", "Table", Table2]] as const).map(([v, label, Icon]) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={cn("inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", view === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={cn("inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-8", view === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
               <Icon className="h-3.5 w-3.5" aria-hidden />{label}
             </button>
           ))}
         </div>
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Search job no., title, customer" aria-label="Search jobs" className="h-8 ps-8 text-[13px]" />
+          <Input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Search job no., title, customer" aria-label="Search jobs" className="h-10 ps-8 text-[13px] sm:h-8" />
         </div>
-        <Button type="button" variant="outline" className="h-8 gap-1.5 px-2.5 text-[13px] lg:hidden" onClick={() => setSheet(true)}><ListFilter className="h-3.5 w-3.5" />Filters{active > 0 && <span className="rounded bg-primary px-1 text-[10px] text-primary-foreground">{active}</span>}</Button>
-        <div className="hidden min-w-0 flex-1 grid-cols-6 items-end gap-2 lg:grid"><FilterFields f={f} set={set} staff={staff} customers={customers} /></div>
+        <Button type="button" variant="outline" className="h-10 gap-1.5 px-2.5 text-[13px] lg:hidden" onClick={() => setSheet(true)}><ListFilter className="h-3.5 w-3.5" />Filters{active > 0 && <span className="rounded bg-primary px-1 text-[10px] text-primary-foreground">{active}</span>}</Button>
+        <div className="hidden min-w-0 flex-1 grid-cols-3 items-end gap-2 lg:grid xl:grid-cols-4 2xl:grid-cols-7"><FilterFields f={f} set={set} staff={staff} customers={customers} branches={branches} /></div>
         {(active > 0 || f.sort !== "newest") && <Button type="button" variant="ghost" className="h-8 gap-1 px-2 text-xs" onClick={() => { setF(EMPTY); setLimits({}); }}><X className="h-3.5 w-3.5" />Clear</Button>}
       </div>
       <p className="shrink-0 text-xs text-muted-foreground" role="status">{filtered.length.toLocaleString()} of {jobs.length.toLocaleString()} jobs</p>
@@ -228,7 +232,7 @@ export function JobsWorkspace({ jobs, loading, onOpenJob }: { jobs: Job[]; loadi
       <Sheet open={sheet} onOpenChange={setSheet}>
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl">
           <SheetHeader><SheetTitle>Filter jobs</SheetTitle></SheetHeader>
-          <div className="mt-4 grid grid-cols-2 gap-3"><FilterFields f={f} set={set} staff={staff} customers={customers} /></div>
+          <div className="mt-4 grid grid-cols-2 gap-3"><FilterFields f={f} set={set} staff={staff} customers={customers} branches={branches} /></div>
           <Button type="button" className="mt-4 w-full" onClick={() => setSheet(false)}>Show {filtered.length.toLocaleString()} jobs</Button>
         </SheetContent>
       </Sheet>

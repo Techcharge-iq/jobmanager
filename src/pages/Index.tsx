@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AppShell } from "@/components/shell/AppShell";
 import { JobDetailsPanel } from "@/components/shell/JobDetailsPanel";
 import { EnterStagger } from "@/components/shell/EnterStagger";
+import { JobFlowMark } from "@/components/brand/JobFlowMark";
 import { useTabShortcuts } from "@/components/shell/useTabShortcuts";
 import { VIEW_META, pathToView, type ViewId } from "@/components/shell/navItems";
 import { useTabs, tabUrl, type AppTab } from "@/hooks/useTabs";
@@ -25,6 +26,8 @@ const SettingsView = lazy(() => import("@/components/SettingsView").then(m => ({
 const AdminJobManagement = lazy(() => import("@/components/AdminJobManagement").then(m => ({ default: m.AdminJobManagement })));
 const AdminManagement = lazy(() => import("@/components/AdminManagement").then(m => ({ default: m.AdminManagement })));
 const JobsWorkspace = lazy(() => import("@/components/jobs/JobsWorkspace").then(m => ({ default: m.JobsWorkspace })));
+const InvoiceWorkspace = lazy(() => import("@/components/InvoiceWorkspace").then(m => ({ default: m.InvoiceWorkspace })));
+const UserProfilePage = lazy(() => import("@/components/UserProfile").then(m => ({ default: m.UserProfile })));
 const ReportsPage = lazy(() => import("@/components/ReportsPage").then(m => ({ default: m.ReportsPage })));
 const ApprovedJobsList = lazy(() => import("@/components/job-management/ApprovedJobsList").then(m => ({ default: m.ApprovedJobsList })));
 const UserAccessManagement = lazy(() => import("@/components/UserAccessManagement").then(m => ({ default: m.default })));
@@ -33,7 +36,12 @@ export type { DashboardJob as Job, JobStatus } from "@/types/jobOrder";
 
 /** Content placeholder: no layout shift when a tab opens. */
 const PageSkeleton = () => (
-  <div role="status" aria-label="Loading" className="space-y-4 p-4 md:p-6">
+  <div role="status" aria-label="Loading" className="loading-screen min-h-full space-y-4 p-4 md:p-6">
+    <div className="flex items-center gap-2">
+      <JobFlowMark className="h-8 w-8" />
+      <span className="text-sm font-semibold">JobFlow</span>
+      <span className="ms-auto text-xs text-muted-foreground">Preparing your workspace…</span>
+    </div>
     <Skeleton className="h-28 w-full rounded-3xl" />
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
     <Skeleton className="h-64 w-full rounded-2xl" />
@@ -49,6 +57,7 @@ interface WorkspaceTabProps {
   userRole: string;
   onViewChange: (view: string) => void;
   onOpenJob: (job: Pick<Job, "id" | "jobOrderNumber">) => void;
+  onQuickInvoice: (jobId?: string | null) => void;
   onStatusUpdate: (jobId: string, status: JobStatus) => Promise<void>;
   onRefresh: () => Promise<void>;
   onClose: (id: string) => void;
@@ -56,7 +65,7 @@ interface WorkspaceTabProps {
 
 const WorkspaceTabContent = memo(function WorkspaceTabContent({
   tab, active, jobs, isLoading, isSyncing, userRole,
-  onViewChange, onOpenJob, onStatusUpdate, onRefresh, onClose,
+  onViewChange, onOpenJob, onQuickInvoice, onStatusUpdate, onRefresh, onClose,
 }: WorkspaceTabProps) {
   if (tab.kind === "job") {
     const job = jobs.find((item) => item.id === tab.jobId) ?? null;
@@ -76,6 +85,10 @@ const WorkspaceTabContent = memo(function WorkspaceTabContent({
       />;
     case "jobs":
       return <JobsWorkspace jobs={jobs} loading={isLoading} onOpenJob={onOpenJob} />;
+    case "invoices":
+      return <InvoiceWorkspace jobs={jobs} onOpenJob={onOpenJob} onQuickInvoice={onQuickInvoice} />;
+    case "profile":
+      return <UserProfilePage />;
     case "approved-jobs":
       return <ApprovedJobsList jobs={jobs} onStatusUpdate={onStatusUpdate} isSyncing={isSyncing} isLoading={isLoading} onRefresh={onRefresh} isActive={active} />;
     case "settings":
@@ -169,6 +182,11 @@ const Index = () => {
     if (url !== locationRef.current.pathname + locationRef.current.search) navigate(url);
   }, [navigate]);
 
+  const openQuickInvoice = useCallback((jobId?: string | null) => {
+    setInvoiceJobId(jobId ?? null);
+    setInvoiceSheetOpen(true);
+  }, []);
+
   const handleStatusUpdate = useCallback(async (jobId: string, status: JobStatus) => {
     await setJobStatus(jobId, status);
   }, [setJobStatus]);
@@ -237,7 +255,7 @@ const Index = () => {
         activeId={activeId}
         onNavigate={handleViewChange}
         onOpenPalette={() => setPaletteOpen(true)}
-        onQuickInvoice={() => { setInvoiceJobId(null); setInvoiceSheetOpen(true); }}
+        onQuickInvoice={() => openQuickInvoice()}
         onActivateTab={activateTab}
         onCloseTab={closeTab}
         onCloseOthers={closeOtherTabs}
@@ -271,6 +289,7 @@ const Index = () => {
                     userRole={userRole}
                     onViewChange={handleViewChange}
                     onOpenJob={handleViewJob}
+                    onQuickInvoice={openQuickInvoice}
                     onStatusUpdate={handleStatusUpdate}
                     onRefresh={refresh}
                     onClose={closeTab}
@@ -291,7 +310,7 @@ const Index = () => {
         userRole={userRole}
         onNavigate={handleViewChange}
         onOpenJob={handleViewJob}
-        onQuickInvoice={(job) => { setInvoiceJobId(job?.id ?? null); setInvoiceSheetOpen(true); }}
+        onQuickInvoice={(job) => openQuickInvoice(job?.id)}
         onActivateTab={activateTab}
         onCloseActiveTab={() => closeTab(activeId)}
       />

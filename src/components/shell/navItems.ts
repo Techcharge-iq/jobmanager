@@ -1,10 +1,12 @@
 import { BarChart3, CheckCircle, Home, KanbanSquare, Settings, Shield, UserCheck, UsersRound, type LucideIcon } from "lucide-react";
 
-export type ViewId = "dashboard" | "jobs" | "approved-jobs" | "admin" | "admin-management" | "user-access" | "reports" | "settings";
+export type ViewId = "dashboard" | "jobs" | "invoices" | "profile" | "approved-jobs" | "admin" | "admin-management" | "user-access" | "reports" | "settings";
 
 export const VIEW_META: Record<ViewId, { title: string; path: string }> = {
   dashboard: { title: "Dashboard", path: "/dashboard" },
   jobs: { title: "Jobs", path: "/jobs" },
+  invoices: { title: "Invoices", path: "/invoices" },
+  profile: { title: "Profile", path: "/profile" },
   "approved-jobs": { title: "Approved jobs", path: "/jobs/approved" },
   admin: { title: "Job administration", path: "/admin/jobs" },
   reports: { title: "Reports", path: "/reports" },

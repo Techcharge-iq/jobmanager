@@ -56,7 +56,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <div className="login-shell grid min-h-[100dvh] lg:grid-cols-2">
       <aside className="relative hidden overflow-hidden bg-gradient-to-br from-slate-950 via-[#14122e] to-violet-900 text-white lg:flex lg:flex-col lg:justify-end lg:p-12">
         <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 h-96 w-96 rounded-full bg-violet-500/30 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -start-24 h-96 w-96 rounded-full bg-teal-500/20 blur-3xl" />
@@ -66,8 +66,8 @@ export function LoginPage() {
           <p className="text-white/80">Approvals, designers, production and billing, all in step.</p>
         </div>
       </aside>
-      <div className="flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-md">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background/70 p-4 sm:p-8 lg:min-h-0">
+      <Card className="login-card w-full max-w-md shadow-xl">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <div className="flex justify-center mb-4">
