@@ -321,3 +321,7 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+@keyframes brand-loader-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.brand-loader-bar { animation: brand-loader-slide 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .brand-loader-bar { animation: none; } }

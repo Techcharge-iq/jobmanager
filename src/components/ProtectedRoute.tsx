@@ -1,7 +1,7 @@
 
 import { useAuth } from '@/hooks/useAuth';
 import { LoginPage } from '@/components/LoginPage';
-import { Loader2 } from 'lucide-react';
+import { BrandLoader } from '@/components/shell/BrandLoader';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -17,11 +17,7 @@ export function ProtectedRoute({ children, requireAuth = true }: ProtectedRouteP
   }
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600 dark:text-blue-300" />
-      </div>
-    );
+    return <BrandLoader message="Signing you in…" />;
   }
 
   if (!user) {

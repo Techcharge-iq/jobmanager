@@ -15,6 +15,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { JobDetailsPanel } from "@/components/shell/JobDetailsPanel";
 import { EnterStagger } from "@/components/shell/EnterStagger";
 import { JobFlowMark } from "@/components/brand/JobFlowMark";
+import { BrandLoader } from "@/components/shell/BrandLoader";
 import { useTabShortcuts } from "@/components/shell/useTabShortcuts";
 import { VIEW_META, pathToView, type ViewId } from "@/components/shell/navItems";
 import { useTabs, tabUrl, type AppTab } from "@/hooks/useTabs";
@@ -227,8 +228,8 @@ const Index = () => {
 
   const effectiveView: ViewId = activeTab.kind === "job" ? "dashboard" : activeTab.view ?? currentView;
   const requiredRoles = restrictedRoles[effectiveView];
-  if (userRoleLoading) {
-    return <PageSkeleton />;
+  if (userRoleLoading || (isLoading && dexieJobs.length === 0)) {
+    return <BrandLoader message={userRoleLoading ? "Loading your profile…" : "Loading your jobs…"} />;
   }
   if (requiredRoles && !requiredRoles.includes(userRole)) {
     return <Unauthorized />;
