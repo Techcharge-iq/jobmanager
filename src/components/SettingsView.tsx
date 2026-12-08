@@ -18,7 +18,7 @@ import {
   Save,
   Lock
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { useDirection } from "@/lib/directionContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,6 +28,22 @@ import { AdminPasswordReset } from "@/components/admin/AdminPasswordReset";
 import { DataManagement } from "@/components/settings/DataManagement";
 import { PageHeader } from "@/components/shell/PageHeader";
 
+type ProfileSettingsForm = {
+  fullName: string;
+  email: string;
+  phone: string;
+  branch: string;
+  department: string;
+};
+
+const EMPTY_PROFILE_SETTINGS: ProfileSettingsForm = {
+  fullName: "",
+  email: "",
+  phone: "",
+  branch: "",
+  department: "",
+};
+
 export function SettingsView() {
   const [notifications, setNotifications] = useState(true);
   const [emailUpdates, setEmailUpdates] = useState(false);
@@ -35,24 +51,18 @@ export function SettingsView() {
   const { dir, setDir } = useDirection();
   const [isAdmin, setIsAdmin] = useState(false);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
-  const [profileData, setProfileData] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
-    branch: '',
-    department: ''
-  });
+  const [profileData, setProfileData] = useState<ProfileSettingsForm>(EMPTY_PROFILE_SETTINGS);
+  const [savedProfileData, setSavedProfileData] = useState<ProfileSettingsForm>(EMPTY_PROFILE_SETTINGS);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const isProfileDirty =
+    profileData.fullName !== savedProfileData.fullName ||
+    profileData.phone !== savedProfileData.phone ||
+    profileData.branch !== savedProfileData.branch ||
+    profileData.department !== savedProfileData.department;
 
-  useEffect(() => {
-    if (user) {
-      fetchProfile();
-    }
-  }, [user]);
-
-  const checkAdminStatus = async () => {
+  const checkAdminStatus = useCallback(async () => {
     if (!user) return;
     
     try {
@@ -60,26 +70,24 @@ export function SettingsView() {
     } catch (error) {
       console.error('Error checking profile role:', error);
     }
-  };
-
-  useEffect(() => {
-    checkAdminStatus();
   }, [user]);
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     if (!user) return;
     
     try {
       const data = await getProfileSettings(user.id);
 
       if (data) {
-        setProfileData({
+        const nextProfileData = {
           fullName: data.full_name || '',
           email: data.email || '',
           phone: data.phone || '',
           branch: data.branch || '',
           department: data.department || ''
-        });
+        };
+        setProfileData(nextProfileData);
+        setSavedProfileData(nextProfileData);
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -89,7 +97,15 @@ export function SettingsView() {
         variant: "destructive",
       });
     }
-  };
+  }, [user, toast]);
+
+  useEffect(() => {
+    void fetchProfile();
+  }, [fetchProfile]);
+
+  useEffect(() => {
+    void checkAdminStatus();
+  }, [checkAdminStatus]);
 
   const handleProfileUpdate = async () => {
     if (!user) return;
@@ -104,6 +120,7 @@ export function SettingsView() {
           updated_at: new Date().toISOString()
       });
 
+      setSavedProfileData(profileData);
       toast({
         title: "Success",
         description: "Profile updated successfully",
@@ -124,6 +141,25 @@ export function SettingsView() {
   return (
     <div className="workspace-page space-y-6">
       <PageHeader title="Settings" description="Manage your application preferences" />
+      {isProfileDirty && (
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-card/95 p-3 shadow-md backdrop-blur">
+          <p role="status" className="text-sm font-medium">You have unsaved profile changes.</p>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setProfileData(savedProfileData)}
+              disabled={isLoading}
+            >
+              Discard
+            </Button>
+            <Button type="button" onClick={handleProfileUpdate} disabled={isLoading}>
+              <Save className="me-2 h-4 w-4" />
+              {isLoading ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Profile Settings */}
@@ -181,14 +217,6 @@ export function SettingsView() {
                 placeholder="Enter your department" 
               />
             </div>
-            <Button 
-              className="w-full" 
-              onClick={handleProfileUpdate}
-              disabled={isLoading}
-            >
-              <Save className="w-4 h-4 me-2" />
-              {isLoading ? 'Updating...' : 'Update Profile'}
-            </Button>
           </CardContent>
         </Card>
 

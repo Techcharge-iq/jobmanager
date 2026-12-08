@@ -13,6 +13,16 @@ import {
   Search,
   User,
 } from "lucide-react";
+import {
+  endOfMonth,
+  endOfWeek,
+  isWithinInterval,
+  isValid,
+  parseISO,
+  startOfMonth,
+  startOfWeek,
+  subWeeks,
+} from "date-fns";
 import { JobDetails } from "@/components/JobDetails";
 import { JobImageGallery } from "@/components/image-upload/JobImageGallery";
 import { JobOrderItemsForm } from "@/components/JobOrderItemsForm";
@@ -26,8 +36,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { formatOmaniRial } from "@/utils/currency";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export interface ApprovedJobsSliderProps {
   jobs: Job[];
@@ -50,6 +62,13 @@ const STATUS_OPTIONS = [
 
 const ROW_HEIGHT = 88;
 const OVERSCAN = 8;
+const DATE_RANGES = [
+  { value: "this-week", label: "This Week" },
+  { value: "this-month", label: "This Month" },
+  { value: "previous-week", label: "Previous Week" },
+  { value: "all", label: "All" },
+] as const;
+type DateRange = (typeof DATE_RANGES)[number]["value"];
 
 function DetailItem({ icon: Icon, label, value, sub }: {
   icon: LucideIcon;
@@ -184,12 +203,14 @@ export function ApprovedJobsSlider({
   const [selectedDesigner, setSelectedDesigner] = useState("all");
   const [selectedCustomer, setSelectedCustomer] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("approved");
+  const [selectedDateRange, setSelectedDateRange] = useState<DateRange>("this-week");
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(jobs[0]?.id ?? null);
   const [isJobDetailsOpen, setIsJobDetailsOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   const branches = useMemo(() => ["all", ...new Set(jobs.map((job) => job.branch).filter((value): value is string => Boolean(value)))], [jobs]);
   const salesmen = useMemo(() => ["all", ...new Set(jobs.map((job) => job.salesman).filter((value): value is string => Boolean(value)))].sort((a, b) => a === "all" ? -1 : b === "all" ? 1 : a.localeCompare(b)), [jobs]);
@@ -199,7 +220,23 @@ export function ApprovedJobsSlider({
 
   const filteredJobs = useMemo(() => {
     const terms = deferredSearchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const now = new Date();
+    const weekOptions = { weekStartsOn: 1 as const };
+    const dateInterval = selectedDateRange === "this-week"
+      ? { start: startOfWeek(now, weekOptions), end: endOfWeek(now, weekOptions) }
+      : selectedDateRange === "this-month"
+        ? { start: startOfMonth(now), end: endOfMonth(now) }
+        : selectedDateRange === "previous-week"
+          ? {
+            start: startOfWeek(subWeeks(now, 1), weekOptions),
+            end: endOfWeek(subWeeks(now, 1), weekOptions),
+          }
+          : null;
     return jobs.filter((job) => {
+      if (dateInterval) {
+        const createdAt = parseISO(job.createdAt);
+        if (!isValid(createdAt) || !isWithinInterval(createdAt, dateInterval)) return false;
+      }
       const branchMatch = selectedBranch === "all" || job.branch === selectedBranch;
       const salesmanMatch = selectedSalesman === "all" || job.salesman === selectedSalesman;
       const designerMatch = selectedDesigner === "all" || job.designer === selectedDesigner;
@@ -213,7 +250,7 @@ export function ApprovedJobsSlider({
       return branchMatch && salesmanMatch && designerMatch && customerMatch && statusMatch &&
         terms.every((term) => searchable.includes(term));
     });
-  }, [jobs, selectedBranch, selectedSalesman, selectedDesigner, selectedCustomer, selectedStatus, deferredSearchQuery]);
+  }, [jobs, selectedBranch, selectedSalesman, selectedDesigner, selectedCustomer, selectedStatus, selectedDateRange, deferredSearchQuery]);
 
   useEffect(() => {
     if (!filteredJobs.some((job) => job.id === selectedJobId)) {
@@ -269,6 +306,24 @@ export function ApprovedJobsSlider({
             className="h-8 ps-8 text-xs"
           />
         </div>
+        <div role="group" aria-label="Job date range" className="grid grid-cols-4 rounded-lg bg-muted p-0.5">
+          {DATE_RANGES.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={selectedDateRange === value}
+              onClick={() => setSelectedDateRange(value)}
+              className={cn(
+                "min-w-0 rounded-md px-1 py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs",
+                selectedDateRange === value
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-1.5">
           {filterSelect("Branch", selectedBranch, setSelectedBranch, branches)}
           {filterSelect("Salesman", selectedSalesman, setSelectedSalesman, salesmen)}
@@ -289,8 +344,8 @@ export function ApprovedJobsSlider({
       <VirtualJobList
         jobs={filteredJobs}
         selectedId={selectedJobId}
-        resetKey={`${selectedBranch}:${selectedSalesman}:${selectedDesigner}:${selectedCustomer}:${selectedStatus}:${deferredSearchQuery}`}
-        onSelect={(job) => { selectJob(job); setMobileDetailOpen(true); }}
+        resetKey={`${selectedBranch}:${selectedSalesman}:${selectedDesigner}:${selectedCustomer}:${selectedStatus}:${selectedDateRange}:${deferredSearchQuery}`}
+        onSelect={(job) => { selectJob(job); if (isMobile) setMobileDetailOpen(true); }}
       />
       {filteredJobs.length > 1 && (
         <div className="flex shrink-0 items-center justify-between border-t px-3 py-1.5">
@@ -444,8 +499,24 @@ export function ApprovedJobsSlider({
         </div>
       )}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(340px,390px)_minmax(0,1fr)]">
-        <div className={cn("flex h-full min-h-0 flex-col", mobileDetailOpen && "hidden lg:flex")}>{listPanel}</div>
-        <div className={cn("h-full min-h-0", !mobileDetailOpen && "hidden lg:block")}>{detailPanel}</div>
+        <div className="flex h-full min-h-0 flex-col">{listPanel}</div>
+        {isMobile ? (
+          <Drawer open={mobileDetailOpen && Boolean(currentJob)} onOpenChange={setMobileDetailOpen}>
+            <DrawerContent className="h-[90dvh] max-h-[90dvh] overflow-hidden rounded-t-2xl p-0">
+              <DrawerTitle className="sr-only">
+                {currentJob ? `Job details for ${currentJob.jobOrderNumber}` : "Job details"}
+              </DrawerTitle>
+              <div className="min-h-0 flex-1 p-3">{detailPanel}</div>
+            </DrawerContent>
+          </Drawer>
+        ) : (
+          <div className={cn(
+            "h-full min-h-0 lg:col-start-2 lg:row-start-1",
+            currentJob ? "block" : "hidden lg:block",
+          )}>
+            {detailPanel}
+          </div>
+        )}
       </div>
       {currentJob && (
         <JobDetails
