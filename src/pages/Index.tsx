@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppShell } from "@/components/shell/AppShell";
 import { JobDetailsPanel } from "@/components/shell/JobDetailsPanel";
+import { BackOfficeWorkspace } from "@/components/admin/BackOfficeWorkspace";
 import { EnterStagger } from "@/components/shell/EnterStagger";
 import { JobFlowMark } from "@/components/brand/JobFlowMark";
 import { BrandLoader } from "@/components/shell/BrandLoader";
@@ -93,15 +94,31 @@ const WorkspaceTabContent = memo(function WorkspaceTabContent({
     case "approved-jobs":
       return <ApprovedJobsList jobs={jobs} onStatusUpdate={onStatusUpdate} isSyncing={isSyncing} isLoading={isLoading} onRefresh={onRefresh} isActive={active} />;
     case "settings":
-      return <SettingsView />;
+      return (
+        <BackOfficeWorkspace currentView={tab.view} userRole={userRole} onNavigate={onViewChange}>
+          <SettingsView />
+        </BackOfficeWorkspace>
+      );
     case "admin":
       return <AdminJobManagement onStatusUpdate={onStatusUpdate} />;
     case "admin-management":
-      return <AdminManagement />;
+      return (
+        <BackOfficeWorkspace currentView={tab.view} userRole={userRole} onNavigate={onViewChange}>
+          <AdminManagement />
+        </BackOfficeWorkspace>
+      );
     case "reports":
-      return <ReportsPage />;
+      return (
+        <BackOfficeWorkspace currentView={tab.view} userRole={userRole} onNavigate={onViewChange}>
+          <ReportsPage />
+        </BackOfficeWorkspace>
+      );
     case "user-access":
-      return <UserAccessManagement />;
+      return (
+        <BackOfficeWorkspace currentView={tab.view} userRole={userRole} onNavigate={onViewChange}>
+          <UserAccessManagement />
+        </BackOfficeWorkspace>
+      );
     default:
       return <ModernDashboard jobs={jobs} isActive={active} onViewChange={onViewChange} onOpenJob={onOpenJob} />;
   }
