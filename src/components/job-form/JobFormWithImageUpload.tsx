@@ -621,6 +621,7 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
           )}
           {currentStage < 5 ? (
             <Button
+              key="next"
               type="button"
               onClick={() => moveToStage((currentStage + 1) as FormStage)}
               disabled={isCreating}
@@ -630,7 +631,7 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
               <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" aria-hidden />
             </Button>
           ) : (
-            <Button type="submit" disabled={isCreating || submissionGuard.current} className="w-full sm:w-auto">
+            <Button key="submit" type="submit" disabled={isCreating || submissionGuard.current} className="w-full sm:w-auto">
               {isCreating ? (
                 <>
                   <span className="me-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-e-transparent" />
