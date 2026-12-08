@@ -13,6 +13,8 @@ import { ProductionPipeline, type PipelineRow } from "@/components/dashboard/ins
 import { RecentJobs } from "@/components/dashboard/insights/JobLists";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { LaunchPromotions } from "@/components/dashboard/LaunchPromotions";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
@@ -338,6 +340,7 @@ export function ModernDashboard({ jobs, quickWidget, onOpenJob, onViewChange, is
 
   const dashboard = useMemo(() => deriveDashboardSummary(jobs, Date.now()), [jobs]);
   const [previewJob, setPreviewJob] = useState<Job | null>(null);
+  const isMobile = useIsMobile();
   const previewed = (previewJob && jobs.find((j) => j.id === previewJob.id)) || previewJob
     || dashboard.urgentJobs[0] || dashboard.unapprovedJobs[0] || dashboard.recentJobs[0] || null;
   const {
@@ -472,7 +475,10 @@ export function ModernDashboard({ jobs, quickWidget, onOpenJob, onViewChange, is
           <JobStatusOverview stats={dashboard.stats} onStatusClick={handleStatusClick} />
         </div>
         <div className="flex min-w-0 flex-col gap-3 xl:col-span-3">
-          <SelectedJobPanel job={previewed} onOpen={handleViewDetails} />
+          <div className="hidden md:block"><SelectedJobPanel job={previewed} onOpen={handleViewDetails} /></div>
+          <Drawer open={isMobile && !!previewJob} onOpenChange={(o) => !o && setPreviewJob(null)}>
+            <DrawerContent className="max-h-[85dvh]"><DrawerTitle className="sr-only">Selected job</DrawerTitle><div className="overflow-y-auto p-3 scrollbar-hidden"><SelectedJobPanel job={previewed} onOpen={(j) => { setPreviewJob(null); handleViewDetails(j); }} /></div></DrawerContent>
+          </Drawer>
           <div className="mt-auto"><LaunchPromotions /></div>
         </div>
       </div>

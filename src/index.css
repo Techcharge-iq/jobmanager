@@ -261,6 +261,8 @@
   }
   /* Keep wheel, touch and keyboard scrolling without permanent column chrome. */
   .board-column-list { scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-y: contain; scroll-padding-block: 0.5rem; }
+  .scrollbar-hidden, .smooth-list { scrollbar-width: none; -ms-overflow-style: none; }
+  .scrollbar-hidden::-webkit-scrollbar, .smooth-list::-webkit-scrollbar { display: none; }
   .board-column-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
   /* One quiet violet wash at the top; everything else is flat. */
