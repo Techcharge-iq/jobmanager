@@ -162,6 +162,14 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
     }
   };
 
+  const track = (event: string, properties: Record<string, unknown>) => {
+    window.__lovableEvents?.track?.(event, properties);
+  };
+
+  const trackValidationError = (stage: FormStage, errors: Record<string, string>, trigger: "next" | "submit") => {
+    track("project.job_wizard_validation_error", { stage, field_count: Object.keys(errors).length, fields: Object.keys(errors).join(","), trigger });
+  };
+
   const moveToStage = (target: FormStage) => {
     if (target === currentStage) return;
     if (target > currentStage) {
@@ -172,6 +180,7 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
           setCurrentStage(stage.id);
           setValidationErrors(errors);
           focusFirstError(errors);
+          trackValidationError(stage.id, errors, "next");
           return;
         }
       }
@@ -179,6 +188,8 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
     }
 
     setValidationErrors({});
+    track("project.job_wizard_stage_changed", { from_stage: currentStage, to_stage: target, direction: target > currentStage ? "forward" : "back" });
+    if (target === 5) track("project.job_wizard_review_viewed", { from_stage: currentStage });
     setCurrentStage(target);
   };
 
@@ -210,6 +221,7 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
       const errors = getStageErrors(invalidStage.id, formData);
       setValidationErrors(errors);
       focusFirstError(errors);
+      trackValidationError(invalidStage.id, errors, "submit");
       return;
     }
 
@@ -232,6 +244,7 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
         client_name: formData.clientName,
       });
 
+      track("project.job_created", { priority: formData.priority, status: formData.status, item_count: jobItems.length });
       setCreatedJobId(newJob.id);
       setIsUploadStage(true);
     } catch (error) {
@@ -621,6 +634,7 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
           )}
           {currentStage < 5 ? (
             <Button
+              key="next"
               type="button"
               onClick={() => moveToStage((currentStage + 1) as FormStage)}
               disabled={isCreating}
@@ -630,7 +644,7 @@ export function JobFormWithImageUpload({ onCancel, onCreatingChange }: JobFormWi
               <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" aria-hidden />
             </Button>
           ) : (
-            <Button type="submit" disabled={isCreating || submissionGuard.current} className="w-full sm:w-auto">
+            <Button key="submit" type="submit" disabled={isCreating || submissionGuard.current} className="w-full sm:w-auto">
               {isCreating ? (
                 <>
                   <span className="me-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-e-transparent" />

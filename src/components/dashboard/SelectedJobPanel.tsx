@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Job } from "@/pages/Index";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
@@ -38,11 +39,17 @@ export function SelectedJobPanel({ job, onOpen, onApprove, onReject, className =
           ].map(({ label, value, icon: Icon }) => <div key={label} className="min-w-0"><dt className="flex items-center gap-1 text-[10px] text-muted-foreground"><Icon className="h-3 w-3 shrink-0" />{label}</dt><dd className="mt-0.5 break-words font-medium capitalize">{value}</dd></div>)}
         </dl>
         <h4 className="text-xs font-medium text-muted-foreground">Job description</h4>
-        <p className="mt-1 break-words text-xs leading-relaxed">{job.title}{job.jobOrderDetails ? ` — ${job.jobOrderDetails}` : ""}</p>
+        <JobDescription key={job.id} text={`${job.title ?? ""}${job.jobOrderDetails ? ` — ${job.jobOrderDetails}` : ""}`} />
         <p className="mt-3 text-[10px] text-muted-foreground">Created on <span className="block text-xs font-medium text-foreground">{fmtDate(job.createdAt)}</span></p>
         {job.approval_status === "pending_approval" && <div className="mt-3">{onApprove && onReject ? <div className="grid grid-cols-2 gap-2"><Button size="sm" onClick={() => onApprove(job.id)}>Approve</Button><Button size="sm" variant="outline" onClick={() => onReject(job.id)}>Reject</Button></div> : <SelectedJobApproval key={job.id} jobId={job.id} />}</div>}
         <Button variant="outline" size="sm" className="mt-3 w-full gap-2" onClick={() => onOpen(job)}>View full details<ArrowRight className="h-3.5 w-3.5" /></Button>
       </>}
     </section>
   );
+}
+
+function JobDescription({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 160;
+  return <div className="mt-1"><p className={`break-words text-xs leading-relaxed ${!open && long ? "line-clamp-3" : ""}`}>{text}</p>{long && <button type="button" className="mt-1 text-[11px] font-medium text-primary hover:underline" onClick={() => setOpen((v) => !v)}>{open ? "Show less" : "Show more"}</button>}</div>;
 }

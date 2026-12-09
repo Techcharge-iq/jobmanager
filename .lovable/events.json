@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.job_created": {
+      "event_schema_version": 1,
+      "description": "A job order was successfully created from the new job wizard.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "item_count": {
+            "type": "integer"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "priority",
+          "status",
+          "item_count"
+        ],
+        "type": "object"
+      }
+    },
+    "project.job_wizard_review_viewed": {
+      "event_schema_version": 1,
+      "description": "The Review screen of the new job wizard was shown.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "from_stage": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from_stage"
+        ],
+        "type": "object"
+      }
+    },
+    "project.job_wizard_stage_changed": {
+      "event_schema_version": 1,
+      "description": "A user moved between steps of the new job wizard.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "enum": [
+              "forward",
+              "back"
+            ],
+            "type": "string"
+          },
+          "from_stage": {
+            "type": "integer"
+          },
+          "to_stage": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from_stage",
+          "to_stage",
+          "direction"
+        ],
+        "type": "object"
+      }
+    },
+    "project.job_wizard_validation_error": {
+      "event_schema_version": 1,
+      "description": "A wizard step blocked progress or submission because required fields were missing.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "field_count": {
+            "type": "integer"
+          },
+          "fields": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "integer"
+          },
+          "trigger": {
+            "enum": [
+              "next",
+              "submit"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "field_count",
+          "fields",
+          "trigger"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}
